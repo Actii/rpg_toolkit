@@ -319,6 +319,11 @@ function renderDeck(index: number) {
     card.reversed = tarot && deck.reversed && random(2) === 1;
     deck.drawn.unshift(card);
     update('Drew ' + card.name + (card.reversed ? ', reversed.' : '.'), deck.remaining.length ? '#draw' : '#discard-card-0');
+    if (window.matchMedia('(max-width: 43rem)').matches) {
+      panel.querySelector('#drawn .card-entry')?.scrollIntoView({
+        block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+      });
+    }
   };
   panel.querySelector<HTMLButtonElement>('#shuffle')!.onclick = () => {
     shuffle(deck.remaining);
