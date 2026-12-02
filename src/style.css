@@ -161,3 +161,11 @@ button:disabled { opacity: .48; cursor: default; }
   .deck-stage, .dice-stage { min-height: 10.5rem; }
   .deck-back { height: 7rem; }
 }
+
+/* Keep drawing within thumb reach on mobile, above the navigation. */
+@media (max-width: 43rem) {
+  #app:has(.deck-workbench) { padding-bottom: calc(10rem + env(safe-area-inset-bottom)); }
+  #draw { position: fixed; z-index: 3; bottom: calc(4.3rem + env(safe-area-inset-bottom)); left: 1rem; width: calc(100% - 2rem); box-shadow: 0 .25rem 1rem #100d12; }
+  .deck-actions { margin-top: .85rem; }
+  #drawn .card-entry { scroll-margin-top: 1rem; scroll-margin-bottom: calc(10rem + env(safe-area-inset-bottom)); }
+}
