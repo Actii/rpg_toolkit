@@ -1,4 +1,56 @@
-const CACHE='rpg-toolkit-v1';
-self.addEventListener('install',event=>{event.waitUntil((async()=>{const cache=await caches.open(CACHE);const root=new URL('./',self.registration.scope);const response=await fetch(root,{cache:'reload'});if(!response.ok)throw Error('App shell unavailable');const html=await response.clone().text();await cache.put(root,response);const assets=[...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>new URL(m[1],root)).filter(u=>u.origin===root.origin&&u.href.startsWith(root.href));await cache.addAll([...new Set([...assets.map(u=>u.href),new URL('icon.svg',root).href,new URL('manifest.webmanifest',root).href])]);await self.skipWaiting()})())});
-self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('rpg-toolkit-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
-self.addEventListener('fetch',event=>{const req=event.request;if(req.method!=='GET'||!req.url.startsWith(self.registration.scope))return;event.respondWith((async()=>{const cache=await caches.open(CACHE);if(req.mode==='navigate'){try{const response=await fetch(req);return response.ok?response:await cache.match(self.registration.scope)||response}catch{return await cache.match(self.registration.scope)||Response.error()}}const cached=await cache.match(req);if(cached)return cached;const response=await fetch(req);if(response.ok)await cache.put(req,response.clone());return response})())});
+const CACHE = 'rpg-toolkit-v2';
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const root = new URL('./', self.registration.scope);
+    const index = new URL('cards/index.json', root);
+    const [page, artwork] = await Promise.all([
+      fetch(root, { cache: 'reload' }),
+      fetch(index, { cache: 'reload' }),
+    ]);
+    if (!page.ok || !artwork.ok) throw new Error('App shell or card artwork unavailable');
+
+    const html = await page.clone().text();
+    const shell = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
+      .map(match => new URL(match[1], root))
+      .filter(url => url.href.startsWith(root.href))
+      .map(url => url.href);
+    const images = (await artwork.clone().json()).map(path => new URL(path, index).href);
+    await cache.addAll([...new Set([...shell, ...images])]);
+    await Promise.all([cache.put(root, page), cache.put(index, artwork)]);
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith('rpg-toolkit-') && key !== CACHE) await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    if (request.mode === 'navigate') {
+      try {
+        const response = await fetch(request);
+        return response.ok ? response : await cache.match(self.registration.scope) || response;
+      } catch {
+        return await cache.match(self.registration.scope) || Response.error();
+      }
+    }
+
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response.ok) await cache.put(request, response.clone());
+    return response;
+  })());
+});
