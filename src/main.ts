@@ -139,7 +139,7 @@ function renderDice() {
           <div class="dice-fields">
             <div>
               <label for="qty">Quantity</label>
-              <input id="qty" type="number" min="1" max="100" value="2" required>
+              <input id="qty" type="number" inputmode="numeric" min="1" max="100" value="2" required>
             </div>
             <div>
               <label for="die" id="die-label">Die</label>
@@ -147,7 +147,10 @@ function renderDice() {
             </div>
             <div>
               <label for="mod">Modifier</label>
-              <input id="mod" type="number" min="-10000" max="10000" value="0" required>
+              <div class="modifier-control">
+                <input id="mod" type="number" inputmode="numeric" min="-10000" max="10000" value="0" required>
+                <button type="button" id="modifier-sign" aria-label="Toggle modifier sign">±</button>
+              </div>
             </div>
           </div>
           <button type="submit" class="primary">Roll dice</button>
@@ -187,6 +190,9 @@ function renderDice() {
   const empty = panel.querySelector<HTMLElement>('#history-empty')!;
   const clear = panel.querySelector<HTMLButtonElement>('#clear')!;
   const form = panel.querySelector<HTMLFormElement>('#roll')!;
+  const quantityInput = form.querySelector<HTMLInputElement>('#qty')!;
+  const modifierInput = form.querySelector<HTMLInputElement>('#mod')!;
+  const modifierSign = form.querySelector<HTMLButtonElement>('#modifier-sign')!;
   const dieButton = panel.querySelector<HTMLButtonElement>('#die')!;
   const picker = panel.querySelector<HTMLDialogElement>('#die-picker')!;
   const presetButtons = Array.from(picker.querySelectorAll<HTMLButtonElement>('[data-faces]'));
@@ -194,6 +200,12 @@ function renderDice() {
   const customForm = picker.querySelector<HTMLFormElement>('#custom-die')!;
   const customFaces = picker.querySelector<HTMLInputElement>('#custom-faces')!;
   let faces = 6;
+
+  modifierSign.onclick = () => {
+    const value = modifierInput.value || '0';
+    modifierInput.value = value.startsWith('-') ? value.slice(1) : '-' + value;
+    announce('Modifier ' + modifierInput.value);
+  };
 
   function showCustom(visible: boolean) {
     customForm.hidden = !visible;
@@ -293,9 +305,8 @@ function renderDice() {
   updateHistoryControls();
   form.onsubmit = event => {
     event.preventDefault();
-    const val = (id: string) => Number(panel.querySelector<HTMLInputElement>('#' + id)!.value);
-    const quantity = val('qty');
-    const modifier = val('mod');
+    const quantity = quantityInput.valueAsNumber;
+    const modifier = modifierInput.valueAsNumber;
     const rolls = Array.from({ length: quantity }, () => random(faces) + 1);
     const total = rolls.reduce((sum, roll) => sum + roll, 0) + modifier;
     const result = quantity + 'd' + faces + (modifier >= 0 ? '+' : '') + modifier + ' = ' + total + ' [' + rolls.join(', ') + ']';
