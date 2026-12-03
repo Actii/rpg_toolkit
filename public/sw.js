@@ -1,4 +1,4 @@
-const CACHE = 'rpg-toolkit-v4';
+const CACHE = 'rpg-toolkit-v5';
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
