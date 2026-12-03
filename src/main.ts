@@ -8,7 +8,7 @@ const tarotSuits = ['Wands', 'Cups', 'Swords', 'Pentacles'];
 const tarotRanks = ['Ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Page', 'Knight', 'Queen', 'King'];
 const suits = ['♠', '♥', '♦', '♣'];
 const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-const tools = [{ name: 'Dice', glyph: '⚄' }, { name: 'Cards', glyph: '♠' }, { name: 'Tarot', glyph: '✦' }];
+const tools = ['Dice', 'Cards', 'Tarot'];
 const fields = [4, 6, 8, 10, 12, 20, 100];
 
 function random(n: number) {
@@ -71,10 +71,10 @@ function tarotArt(name: string) {
 
 app.innerHTML = `
   <header class="masthead">
-    <h1><span class="brand-mark" aria-hidden="true">✦</span> RPG Toolkit</h1>
-    <nav aria-label="Toolkit">${tools.map(({ name, glyph }, index) => `
+    <span class="brand">RPG Toolkit</span>
+    <nav aria-label="Toolkit">${tools.map((name, index) => `
       <button type="button" class="nav-button" data-tab="${index}" aria-pressed="false">
-        <span aria-hidden="true">${glyph}</span>${name}
+        ${name}
       </button>`).join('')}
     </nav>
   </header>
@@ -100,24 +100,29 @@ navButtons.forEach((button, index) => {
 
 function renderDice() {
   panel.innerHTML = `
-    <div class="page-heading"><h2 id="panel-title">Roll dice</h2></div>
+    <div class="page-heading"><h1 id="panel-title">Dice</h1></div>
     <div class="workbench">
-      <section class="surface dice-surface" aria-label="Dice roller">
-        <div class="dice-stage" aria-hidden="true">
-          <span class="stage-orbit"></span>
-          <span class="die-token"><i></i><i></i><i></i><i></i><i></i></span>
-        </div>
+      <section aria-label="Dice roller">
         <form id="roll">
           <div class="dice-fields">
-            <label>Quantity<input id="qty" type="number" min="1" max="100" value="2" required></label>
-            <label>Die<select id="die">${fields.map(faces => `<option value="${faces}" ${faces === 6 ? 'selected' : ''}>D${faces}</option>`).join('')}</select></label>
-            <label>Modifier<input id="mod" type="number" min="-10000" max="10000" value="0" required></label>
+            <div>
+              <label for="qty">Quantity</label>
+              <input id="qty" type="number" min="1" max="100" value="2" required>
+            </div>
+            <div>
+              <label for="die">Die</label>
+              <select id="die">${fields.map(faces => `<option value="${faces}" ${faces === 6 ? 'selected' : ''}>D${faces}</option>`).join('')}</select>
+            </div>
+            <div>
+              <label for="mod">Modifier</label>
+              <input id="mod" type="number" min="-10000" max="10000" value="0" required>
+            </div>
           </div>
           <button type="submit" class="primary">Roll dice</button>
         </form>
       </section>
-      <section class="surface history-surface" aria-labelledby="history-title">
-        <div class="section-heading"><h3 id="history-title">Roll history</h3><button type="button" id="clear" class="quiet">Clear history</button></div>
+      <section class="history-surface" aria-labelledby="history-title">
+        <div class="section-heading"><h2 id="history-title">Roll history</h2><button type="button" id="clear" class="quiet">Clear history</button></div>
         <p id="history-empty" class="empty">Your rolls will appear here.</p>
         <ol id="history" class="history"></ol>
       </section>
@@ -224,13 +229,12 @@ function renderDeck(index: number) {
   const drawButton = deck.remaining.length ? 'Draw card' : 'Deck is empty';
   panel.innerHTML = `
     <div class="page-heading">
-      <h2 id="panel-title">${title}</h2>
-      <p>${tarot ? 'Rider–Waite–Smith deck' : 'Standard playing deck'}</p>
+      <h1 id="panel-title">${title}</h1>
+      ${tarot ? '<p>Rider–Waite–Smith deck</p>' : ''}
     </div>
     <div class="workbench deck-workbench ${tarot ? 'tarot' : 'playing'}">
-      <section class="surface deck-controls" aria-labelledby="deck-title">
-        <div class="section-heading"><h3 id="deck-title">Deck</h3><span class="deck-count">${deck.remaining.length} remaining</span></div>
-        <div class="deck-stage" aria-hidden="true"><div class="deck-back"><span>${tarot ? '✶' : '♠'}</span></div></div>
+      <section class="deck-controls" aria-labelledby="deck-title">
+        <div class="section-heading"><h2 id="deck-title">Deck</h2><span class="deck-count">${deck.remaining.length} remaining</span></div>
         <button type="button" id="draw" class="primary" ${deck.remaining.length ? '' : 'disabled'}>${drawButton}</button>
         <div class="deck-actions">
           <button type="button" id="shuffle" ${deck.remaining.length > 1 ? '' : 'disabled'}>Shuffle remaining</button>
@@ -243,12 +247,12 @@ function renderDeck(index: number) {
         </div>
       </section>
       <div class="deck-piles">
-        <section class="surface pile" aria-labelledby="drawn-title">
-          <div class="section-heading"><h3 id="drawn-title">Drawn cards</h3><span class="deck-count">${deck.drawn.length}</span></div>
+        <section class="pile" aria-labelledby="drawn-title">
+          <div class="section-heading"><h2 id="drawn-title">Drawn cards</h2><span class="deck-count">${deck.drawn.length}</span></div>
           <div id="drawn" class="card-grid"></div>
         </section>
-        <section class="surface pile" aria-labelledby="discard-title">
-          <div class="section-heading"><h3 id="discard-title">Discard pile</h3><span class="deck-count">${deck.discarded.length}</span></div>
+        <section class="pile" aria-labelledby="discard-title">
+          <div class="section-heading"><h2 id="discard-title">Discard pile</h2><span class="deck-count">${deck.discarded.length}</span></div>
           <div id="discard" class="card-grid"></div>
         </section>
       </div>
@@ -287,7 +291,7 @@ function renderDeck(index: number) {
         frame.append(img);
         entry.append(frame);
       }
-      const name = document.createElement('h4');
+      const name = document.createElement('h3');
       name.textContent = card.name;
       entry.append(name);
       if (card.reversed) {

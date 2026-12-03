@@ -2,6 +2,8 @@
 
 A lightweight, mobile-first toolkit for tabletop and solo role-playing games. Built with vanilla TypeScript, HTML, CSS and Vite, without a backend or UI framework.
 
+[Open RPG Toolkit on GitHub Pages](https://actii.github.io/rpg_toolkit/)
+
 ## Features
 
 - **Dice:** D4, D6, D8, D10, D12, D20 and D100; roll multiple dice with a modifier, expand any roll to view the count for every face and the individual results, and retain up to 200 rolls.
@@ -31,15 +33,15 @@ The build command checks TypeScript and generates the static site in `dist/`.
 
 ## Deployment
 
-Deploy the `dist/` directory to an HTTPS static hosting service. For Cloudflare Pages, connect this private repository, select `main`, use `npm run build` as the build command and `dist` as the output directory. Hosting has not yet been configured.
+The [GitHub Pages workflow](.github/workflows/pages.yml) builds and publishes the app.
 
 ## Install on a phone
 
-After deployment, open the HTTPS site. On iPhone, use Safari's Share menu and Add to Home Screen. On Android, use the browser's Install app or Add to Home screen option when available. Offline use requires a successful initial online load and service worker installation.
+Open the GitHub Pages link above. On iPhone, use Safari's Share menu and Add to Home Screen. On Android, use the browser's Install app or Add to Home screen option when available. Offline use requires a successful initial online load and service worker installation.
 
 ## Privacy
 
-The source repository is private, but a publicly deployed frontend exposes its compiled assets to visitors. Local data is specific to each browser and can be lost if site storage is cleared.
+Local data is specific to each browser and can be lost if site storage is cleared.
 
 ## Project structure
 
