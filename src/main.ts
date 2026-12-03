@@ -9,7 +9,8 @@ const tarotRanks = ['Ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Page',
 const suits = ['♠', '♥', '♦', '♣'];
 const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 const tools = ['Dice', 'Cards', 'Tarot'];
-const fields = [4, 6, 8, 10, 12, 20, 100];
+const presetDice = [4, 6, 8, 10, 12, 20, 100];
+const maxDieFaces = 1000;
 
 function random(n: number) {
   const values = new Uint32Array(1);
@@ -71,7 +72,15 @@ function tarotArt(name: string) {
 
 app.innerHTML = `
   <header class="masthead">
-    <span class="brand">RPG Toolkit</span>
+    <span class="brand"><img src="${import.meta.env.BASE_URL}icon-192.png" width="28" height="28" alt="">RPG Toolkit</span>
+    <div class="theme-control">
+      <label for="theme">Theme</label>
+      <select id="theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
     <nav aria-label="Toolkit">${tools.map((name, index) => `
       <button type="button" class="nav-button" data-tab="${index}" aria-pressed="false">
         ${name}
@@ -84,6 +93,29 @@ app.innerHTML = `
 const panel = document.querySelector<HTMLElement>('#panel')!;
 const status = document.querySelector<HTMLElement>('#status')!;
 const navButtons = Array.from(app.querySelectorAll<HTMLButtonElement>('[data-tab]'));
+const theme = app.querySelector<HTMLSelectElement>('#theme')!;
+const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!;
+const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+const root = document.documentElement;
+
+theme.value = root.dataset.themePreference ?? 'system';
+
+function applyTheme() {
+  root.dataset.theme = theme.value === 'system' ? (systemTheme.matches ? 'dark' : 'light') : theme.value;
+  themeColor.content = getComputedStyle(root).getPropertyValue('--page').trim();
+}
+
+theme.onchange = () => {
+  applyTheme();
+  try {
+    if (theme.value === 'system') localStorage.removeItem('rpg-theme');
+    else localStorage.setItem('rpg-theme', theme.value);
+  } catch {
+    // The chosen theme still applies for this visit.
+  }
+};
+systemTheme.addEventListener('change', applyTheme);
+applyTheme();
 
 function announce(message: string) {
   status.textContent = message;
@@ -110,8 +142,8 @@ function renderDice() {
               <input id="qty" type="number" min="1" max="100" value="2" required>
             </div>
             <div>
-              <label for="die">Die</label>
-              <select id="die">${fields.map(faces => `<option value="${faces}" ${faces === 6 ? 'selected' : ''}>D${faces}</option>`).join('')}</select>
+              <label for="die" id="die-label">Die</label>
+              <button type="button" id="die" class="die-trigger" aria-labelledby="die-label die" aria-haspopup="dialog" aria-controls="die-picker">D6</button>
             </div>
             <div>
               <label for="mod">Modifier</label>
@@ -120,6 +152,29 @@ function renderDice() {
           </div>
           <button type="submit" class="primary">Roll dice</button>
         </form>
+        <dialog id="die-picker" class="die-picker" aria-labelledby="die-picker-title">
+          <div class="section-heading">
+            <h2 id="die-picker-title">Choose a die</h2>
+            <form method="dialog"><button class="quiet">Close</button></form>
+          </div>
+          <div class="die-options">
+            ${presetDice.map(sides => `
+              <button type="button" data-faces="${sides}" aria-pressed="false">
+                <img src="${import.meta.env.BASE_URL}dice/d${sides}.webp" width="48" height="48" alt="">
+                D${sides}
+              </button>`).join('')}
+            <button type="button" id="custom-toggle" aria-expanded="false" aria-controls="custom-die">
+              <span class="custom-mark" aria-hidden="true">+</span>
+              Custom
+            </button>
+          </div>
+          <form id="custom-die" class="custom-die" hidden>
+            <label for="custom-faces">Faces (2–1,000)</label>
+            <input id="custom-faces" type="number" inputmode="numeric" min="2" max="${maxDieFaces}" step="1" required>
+            <button type="submit" class="primary">Use die</button>
+          </form>
+          <a class="dice-credit" href="https://github.com/Actii/rpg_toolkit#artwork" target="_blank" rel="noopener">Dice artwork by Aeynit</a>
+        </dialog>
       </section>
       <section class="history-surface" aria-labelledby="history-title">
         <div class="section-heading"><h2 id="history-title">Roll history</h2><button type="button" id="clear" class="quiet">Clear history</button></div>
@@ -132,13 +187,51 @@ function renderDice() {
   const empty = panel.querySelector<HTMLElement>('#history-empty')!;
   const clear = panel.querySelector<HTMLButtonElement>('#clear')!;
   const form = panel.querySelector<HTMLFormElement>('#roll')!;
+  const dieButton = panel.querySelector<HTMLButtonElement>('#die')!;
+  const picker = panel.querySelector<HTMLDialogElement>('#die-picker')!;
+  const presetButtons = Array.from(picker.querySelectorAll<HTMLButtonElement>('[data-faces]'));
+  const customToggle = picker.querySelector<HTMLButtonElement>('#custom-toggle')!;
+  const customForm = picker.querySelector<HTMLFormElement>('#custom-die')!;
+  const customFaces = picker.querySelector<HTMLInputElement>('#custom-faces')!;
+  let faces = 6;
+
+  function showCustom(visible: boolean) {
+    customForm.hidden = !visible;
+    customToggle.setAttribute('aria-expanded', String(visible));
+  }
+
+  function selectDie(sides: number) {
+    faces = sides;
+    dieButton.textContent = 'D' + sides;
+    picker.close();
+  }
+
+  dieButton.onclick = () => {
+    const activePreset = presetButtons.find(button => Number(button.dataset.faces) === faces);
+    presetButtons.forEach(button => button.setAttribute('aria-pressed', String(button === activePreset)));
+    showCustom(!activePreset);
+    customFaces.value = activePreset ? '' : String(faces);
+    picker.showModal();
+    (activePreset ?? customFaces).focus();
+  };
+  presetButtons.forEach(button => {
+    button.onclick = () => selectDie(Number(button.dataset.faces));
+  });
+  customToggle.onclick = () => {
+    showCustom(true);
+    customFaces.focus();
+  };
+  customForm.onsubmit = event => {
+    event.preventDefault();
+    selectDie(customFaces.valueAsNumber);
+  };
 
   function historyEntry(result: string) {
     const row = document.createElement('li');
     const [notation, outcome] = result.split(' = ');
-    const die = notation.match(/^\d+d(\d+)/);
+    const sides = Number(notation.match(/^\d+d(\d+)/)?.[1]);
     const match = outcome?.match(/^(-?\d+) \[(.*)\]$/);
-    if (!die || !match || !fields.includes(Number(die[1]))) {
+    if (!match || !Number.isInteger(sides) || sides < 2 || sides > maxDieFaces) {
       row.textContent = result;
       return row;
     }
@@ -152,26 +245,29 @@ function renderDice() {
     summary.append(label, total);
 
     details.append(summary);
-    const faces = Number(die[1]);
     const individualRolls = match[2];
     details.addEventListener('toggle', () => {
       if (!details.open || details.childElementCount > 1) return;
       const rolls = individualRolls.split(',').map(Number);
-      const counts = Array.from({ length: faces }, () => 0);
-      rolls.forEach(value => counts[value - 1]++);
+      const counts = new Map<number, number>();
+      rolls.forEach(value => counts.set(value, (counts.get(value) ?? 0) + 1));
+      const displayedFaces = sides <= 100
+        ? Array.from({ length: sides }, (_, index) => index + 1)
+        : [...counts.keys()].sort((a, b) => a - b);
 
       const breakdown = document.createElement('div');
       breakdown.className = 'breakdown';
       const title = document.createElement('p');
-      title.textContent = 'Count by face';
+      title.textContent = sides <= 100 ? 'Count by face' : 'Count by rolled face';
       const chart = document.createElement('dl');
-      chart.setAttribute('aria-label', 'Count by face');
-      for (const [index, count] of counts.entries()) {
+      chart.setAttribute('aria-label', title.textContent);
+      for (const value of displayedFaces) {
+        const count = counts.get(value) ?? 0;
         const pair = document.createElement('div');
         pair.className = 'face-count';
         pair.style.setProperty('--share', (count / rolls.length) * 100 + '%');
         const face = document.createElement('dt');
-        face.textContent = String(index + 1);
+        face.textContent = String(value);
         const frequency = document.createElement('dd');
         frequency.textContent = String(count);
         frequency.setAttribute('aria-label', count + (count === 1 ? ' time' : ' times'));
@@ -197,9 +293,8 @@ function renderDice() {
   updateHistoryControls();
   form.onsubmit = event => {
     event.preventDefault();
-    const val = (id: string) => Number(panel.querySelector<HTMLInputElement | HTMLSelectElement>('#' + id)!.value);
+    const val = (id: string) => Number(panel.querySelector<HTMLInputElement>('#' + id)!.value);
     const quantity = val('qty');
-    const faces = val('die');
     const modifier = val('mod');
     const rolls = Array.from({ length: quantity }, () => random(faces) + 1);
     const total = rolls.reduce((sum, roll) => sum + roll, 0) + modifier;
@@ -323,11 +418,6 @@ function renderDeck(index: number) {
     card.reversed = tarot && deck.reversed && random(2) === 1;
     deck.drawn.unshift(card);
     update('Drew ' + card.name + (card.reversed ? ', reversed.' : '.'), deck.remaining.length ? '#draw' : '#discard-card-0');
-    if (window.matchMedia('(max-width: 43rem)').matches) {
-      panel.querySelector('#drawn .card-entry')?.scrollIntoView({
-        block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
-      });
-    }
   };
   panel.querySelector<HTMLButtonElement>('#shuffle')!.onclick = () => {
     shuffle(deck.remaining);

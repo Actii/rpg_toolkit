@@ -1,4 +1,4 @@
-const CACHE = 'rpg-toolkit-v3';
+const CACHE = 'rpg-toolkit-v4';
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -17,7 +17,9 @@ self.addEventListener('install', event => {
       .filter(url => url.href.startsWith(root.href))
       .map(url => url.href);
     const images = (await artwork.clone().json()).map(path => new URL(path, index).href);
-    await cache.addAll([...new Set([...shell, ...images])]);
+    const dice = [4, 6, 8, 10, 12, 20, 100].map(sides => new URL(`dice/d${sides}.webp`, root).href);
+    const installIcon = new URL('icon-512.png', root).href;
+    await cache.addAll([...new Set([...shell, ...images, ...dice, installIcon])]);
     await Promise.all([cache.put(root, page), cache.put(index, artwork)]);
     await self.skipWaiting();
   })());
