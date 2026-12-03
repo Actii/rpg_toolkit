@@ -4,9 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#191c18">
+    <script>
+      {
+        const root = document.documentElement;
+        try {
+          const theme = localStorage.getItem('rpg-theme');
+          if (theme === 'light' || theme === 'dark') root.dataset.themePreference = theme;
+        } catch {
+          // Use the system preference when browser storage is unavailable.
+        }
+        root.dataset.theme = root.dataset.themePreference
+          ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      }
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="manifest" href="./manifest.webmanifest">
-    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="icon" href="./favicon.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="./icon-192.png">
     <title>RPG Toolkit</title>
   </head>
   <body>
